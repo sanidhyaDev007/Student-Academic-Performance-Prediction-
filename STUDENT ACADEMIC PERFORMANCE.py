@@ -1,63 +1,59 @@
 import pandas as pd
+import numpy as np
 import matplotlib.pyplot as plt
 from sklearn.model_selection import train_test_split
-from sklearn.linear_model import LinearRegression
-from sklearn.linear_model import Perceptron
+from sklearn.linear_model import LinearRegression, Perceptron
 from sklearn.cluster import KMeans
 from sklearn.neural_network import MLPClassifier
 from sklearn.metrics import accuracy_score
 
-# Load dataset
-data = pd.read_csv("data/student_data.csv")
+# ------------------------------------
+# CREATE SYNTHETIC STUDENT DATASET
+# ------------------------------------
 
-# Select numeric columns
-data = data.select_dtypes(include=['int64','float64'])
+np.random.seed(42)
 
-# Target column (change if needed)
-X = data.drop(columns=[data.columns[-1]])
-y = data[data.columns[-1]]
+n_students = 200
 
-# Train test split
+data = pd.DataFrame({
+    "study_hours": np.random.randint(1, 10, n_students),
+    "attendance": np.random.randint(50, 100, n_students),
+    "sleep_hours": np.random.randint(4, 9, n_students),
+    "previous_marks": np.random.randint(40, 95, n_students),
+})
+
+# Create realistic final score formula
+data["final_score"] = (
+    5 * data["study_hours"] +
+    0.3 * data["attendance"] +
+    0.4 * data["previous_marks"] +
+    np.random.normal(0, 5, n_students)
+)
+
+print("Dataset Created Successfully\n")
+print(data.head())
+
+# ------------------------------------
+# PREPARE DATA
+# ------------------------------------
+
+X = data.drop(columns=["final_score"])
+y = data["final_score"]
+
 X_train, X_test, y_train, y_test = train_test_split(
     X, y, test_size=0.2, random_state=42
 )
 
-# -------------------
-# Linear Regression
-# -------------------
+# ------------------------------------
+# LINEAR REGRESSION
+# ------------------------------------
+
 lr = LinearRegression()
 lr.fit(X_train, y_train)
 pred_lr = lr.predict(X_test)
 
-print("Linear Regression Completed")
+print("\nLinear Regression Model Trained")
 
-# -------------------
-# Perceptron
-# -------------------
-perc = Perceptron()
-perc.fit(X_train, y_train > y.mean())
-pred_perc = perc.predict(X_test)
-
-print("Perceptron Accuracy:",
-      accuracy_score(y_test > y.mean(), pred_perc))
-
-# -------------------
-# KMeans Clustering
-# -------------------
-kmeans = KMeans(n_clusters=3)
-clusters = kmeans.fit_predict(X)
-
-plt.scatter(X.iloc[:,0], X.iloc[:,1], c=clusters)
-plt.title("Student Clusters")
-plt.savefig("results/clusters.png")
-plt.close()
-
-# -------------------
-# MLP Classifier
-# -------------------
-mlp = MLPClassifier(hidden_layer_sizes=(10,10), max_iter=500)
-mlp.fit(X_train, y_train > y.mean())
-pred_mlp = mlp.predict(X_test)
-
-print("MLP Accuracy:",
-      accuracy_score(y_test > y.mean(), pred_mlp))
+# ------------------------------------
+# PERCEPTRON CLASSIFICATION
+# -------------------------------
